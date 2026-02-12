@@ -1,0 +1,40 @@
+{
+	"Name": "HID PTT",
+	"Version": "1.0.0.0",
+	"Author": "keiya",
+	"Actions": [
+		{
+			"Name": "HID PTT",
+			"UUID": "com.keiya.hidptt.ptt",
+			"Icon": "imgs/actions/hidptt/icon",
+			"Tooltip": "Send HID F12 key down/up via hidptt daemon for push-to-talk.",
+			"Controllers": ["Keypad"],
+			"States": [
+				{
+					"Image": "imgs/actions/hidptt/key",
+					"TitleAlignment": "middle"
+				}
+			]
+		}
+	],
+	"Category": "HID PTT",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "Sends real HID F12 key events via Karabiner VirtualHIDDevice for push-to-talk apps like Typeless.",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 2,
+	"Software": {
+		"MinimumVersion": "6.5"
+	},
+	"OS": [
+		{
+			"Platform": "mac",
+			"MinimumVersion": "10.15"
+		}
+	],
+	"Nodejs": {
+		"Version": "20",
+		"Debug": "enabled"
+	},
+	"UUID": "com.keiya.hidptt"
+}

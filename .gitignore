@@ -1,0 +1,11 @@
+# Build output
+/hidptt
+*.o
+*.dSYM/
+
+# Stream Deck plugin build output & deps
+sdplugin/node_modules/
+sdplugin/com.keiya.hidptt.sdPlugin/bin/
+
+# macOS
+.DS_Store
