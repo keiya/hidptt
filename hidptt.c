@@ -203,21 +203,22 @@ static int create_tcp_server(void) {
     return fd;
 }
 
-// Send F12 key down
-static void send_f12_down(int karabiner_fd, const char *server_path) {
+// Send key down with specified modifier and key code
+static void send_key_down(int karabiner_fd, const char *server_path,
+                          uint8_t mods, uint16_t key) {
     uint8_t msg[BUF_SIZE];
-    uint16_t keys[] = { USAGE_F12 };
-    size_t len = build_kb_report(msg, 0, keys, 1);
+    uint16_t keys[] = { key };
+    size_t len = build_kb_report(msg, mods, keys, 1);
     send_to(karabiner_fd, server_path, msg, len);
-    fprintf(stderr, "F12 down\n");
+    fprintf(stderr, "key down (mod=0x%02x key=0x%04x)\n", mods, key);
 }
 
-// Send F12 key up (empty report)
-static void send_f12_up(int karabiner_fd, const char *server_path) {
+// Send key up (empty report = all keys released)
+static void send_key_up(int karabiner_fd, const char *server_path) {
     uint8_t msg[BUF_SIZE];
     size_t len = build_kb_report(msg, 0, NULL, 0);
     send_to(karabiner_fd, server_path, msg, len);
-    fprintf(stderr, "F12 up\n");
+    fprintf(stderr, "key up\n");
 }
 
 static volatile sig_atomic_t g_running = 1;
@@ -246,15 +247,33 @@ static void process_client(client_t *c, int karabiner_fd, const char *server_pat
         int end = cmd_len;
         if (end > 0 && c->buf[end - 1] == '\r') end--;
 
-        if (end == 4 && strncmp(c->buf, "down", 4) == 0) {
-            send_f12_down(karabiner_fd, server_path);
-        } else if (end == 2 && strncmp(c->buf, "up", 2) == 0) {
-            send_f12_up(karabiner_fd, server_path);
+        // Null-terminate for parsing
+        char saved = c->buf[end];
+        c->buf[end] = '\0';
+
+        if (strncmp(c->buf, "down", 4) == 0) {
+            uint8_t mods = 0;
+            uint16_t key = USAGE_F12;  // default
+            // Parse: "down" | "down KEY" | "down MOD KEY"
+            char *args = c->buf + 4;
+            if (*args == ' ') {
+                unsigned int a, b;
+                int n = sscanf(args, " %x %x", &a, &b);
+                if (n == 2) {
+                    mods = (uint8_t)a;
+                    key = (uint16_t)b;
+                } else if (n == 1) {
+                    key = (uint16_t)a;
+                }
+            }
+            send_key_down(karabiner_fd, server_path, mods, key);
+        } else if (strncmp(c->buf, "up", 2) == 0 && (end == 2 || c->buf[2] == ' ')) {
+            send_key_up(karabiner_fd, server_path);
         } else {
-            // Null-terminate for printing
-            c->buf[end] = '\0';
             fprintf(stderr, "Unknown command: '%s'\n", c->buf);
         }
+
+        c->buf[end] = saved;
 
         // Shift remaining data
         int consumed = cmd_len + 1;

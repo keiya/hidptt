@@ -79,10 +79,16 @@ Then add the "HID PTT" action to a Stream Deck button.
 ### 3. Manual testing (without Stream Deck)
 
 ```bash
-# F12 key down
+# F12 key down (default)
 echo "down" | nc localhost 49820
 
-# F12 key up
+# F12 key down (explicit)
+echo "down 45" | nc localhost 49820
+
+# Ctrl+F12 key down
+echo "down 1 45" | nc localhost 49820
+
+# Key up (releases all keys)
 echo "up" | nc localhost 49820
 ```
 
@@ -90,12 +96,36 @@ echo "up" | nc localhost 49820
 
 The daemon accepts TCP connections on `127.0.0.1:49820` with line-delimited commands:
 
-| Command  | Effect                    |
-|----------|---------------------------|
-| `down\n` | Send F12 key down report  |
-| `up\n`   | Send F12 key up report    |
+| Command             | Effect                              |
+|---------------------|-------------------------------------|
+| `down\n`            | F12 key down (default)              |
+| `down KEY\n`        | Key down with HID usage code (hex)  |
+| `down MOD KEY\n`    | Key down with modifier + key (hex)  |
+| `up\n`              | Release all keys                    |
+
+**Modifier bitmask** (hex, combine with OR):
+
+| Bit  | Modifier       |
+|------|----------------|
+| 0x01 | Left Control   |
+| 0x02 | Left Shift     |
+| 0x04 | Left Alt/Option|
+| 0x08 | Left GUI/Cmd   |
+
+**Common HID key codes** (hex):
+
+| Code | Key  | Code | Key  | Code | Key  |
+|------|------|------|------|------|------|
+| 3a   | F1   | 40   | F7   | 68   | F13  |
+| 3b   | F2   | 41   | F8   | 69   | F14  |
+| 3c   | F3   | 42   | F9   | 6a   | F15  |
+| 3d   | F4   | 43   | F10  | 6b   | F16  |
+| 3e   | F5   | 44   | F11  | 6f   | F20  |
+| 3f   | F6   | 45   | F12  | 73   | F24  |
 
 Multiple clients can connect simultaneously. Connections are short-lived (connect, send command, close).
+
+The Stream Deck plugin includes a Property Inspector where you can select the key and modifier combination from a dropdown.
 
 ## How it works
 
@@ -103,7 +133,7 @@ Multiple clients can connect simultaneously. Connections are short-lived (connec
 2. Sends a `virtual_hid_keyboard_initialize` request via the `pqrs::local_datagram` protocol
 3. Waits for `virtual_hid_keyboard_ready` response from the daemon
 4. Listens on TCP `127.0.0.1:49820` for `down`/`up` commands
-5. Translates commands to HID keyboard input reports with F12 (HID usage `0x45`)
+5. Translates commands to HID keyboard input reports (modifier byte + key usage code)
 6. Sends reports via the Karabiner Unix socket → DriverKit → macOS HID subsystem
 
 ## Why not just use CGEvent / AppleScript?
